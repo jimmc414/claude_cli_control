@@ -5,7 +5,7 @@ JSON5-compatible structures for human-editable tapes
 
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Tuple
 from datetime import datetime
 import base64
 
@@ -190,7 +190,7 @@ class Tape:
             exchanges=[Exchange.from_dict(e) for e in data.get("exchanges", [])]
         )
 
-    def encode_data(self, data: bytes) -> tuple[Optional[str], str]:
+    def encode_data(self, data: bytes) -> Tuple[Optional[str], str]:
         """Encode data as text or base64
         Returns: (text, base64)
         """

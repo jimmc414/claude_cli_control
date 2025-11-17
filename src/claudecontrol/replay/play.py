@@ -19,6 +19,8 @@ from .modes import FallbackMode
 from .exceptions import TapeMissError, PlaybackError
 from .latency import LatencyPolicy, apply_latency
 from .errors import ErrorInjectionPolicy
+# Import TimeoutError from parent package for consistent exception handling
+from ..exceptions import TimeoutError
 
 
 class Transport:
@@ -129,6 +131,8 @@ class ReplayTransport(Transport):
             else:
                 # PROXY mode - fall back to real process
                 self._switch_to_live_transport()
+                if not self._live_transport:
+                    raise PlaybackError("Failed to create live transport for fallback")
                 return self._live_transport.send(data)
 
         # Start streaming output chunks

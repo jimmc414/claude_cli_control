@@ -996,7 +996,8 @@ def run(
             try:
                 session.expect(pexpect.EOF, timeout=timeout)
                 exit_status = session.exitstatus()
-                if session.process is not None:
+                # Safely access process for signal status - handle both transport types
+                if hasattr(session, 'process') and session.process is not None:
                     signal_status = session.process.signalstatus
                     if exit_status is None:
                         try:
@@ -1057,16 +1058,23 @@ def list_sessions(active_only: bool = False) -> List[Dict[str, Any]]:
         for session in _sessions.values():
             if active_only and not session.is_alive():
                 continue
-                
+
+            # Get PID safely - handle both LiveTransport and ReplayTransport
+            pid = None
+            if hasattr(session, 'process') and session.process:
+                pid = session.process.pid
+            elif hasattr(session, '_transport') and hasattr(session._transport, 'spawn'):
+                pid = getattr(session._transport.spawn, 'pid', None)
+
             sessions.append({
                 "session_id": session.session_id,
                 "command": session.command,
                 "is_alive": session.is_alive(),
                 "created_at": session.created_at.isoformat(),
                 "last_activity": session.last_activity.isoformat(),
-                "pid": session.process.pid if session.process else None,
+                "pid": pid,
             })
-            
+
     return sessions
 
 
@@ -1223,10 +1231,17 @@ class FileInterface:
         try:
             if cmd_type == "spawn":
                 session = control(**cmd.get("parameters", {}))
+                # Get PID safely - handle both LiveTransport and ReplayTransport
+                pid = None
+                if hasattr(session, 'process') and session.process:
+                    pid = session.process.pid
+                elif hasattr(session, '_transport') and hasattr(session._transport, 'spawn'):
+                    pid = getattr(session._transport.spawn, 'pid', None)
+
                 return {
                     "status": "success",
                     "session_id": session.session_id,
-                    "pid": session.process.pid,
+                    "pid": pid,
                 }
                 
             elif cmd_type == "send":
@@ -1241,11 +1256,12 @@ class FileInterface:
                 if not session:
                     raise SessionError(f"Session not found: {cmd['session_id']}")
                 index = session.expect(cmd["patterns"], cmd.get("timeout"))
+                # Use session attributes directly (work with both transport types)
                 return {
                     "status": "success",
                     "index": index,
-                    "before": session.process.before,
-                    "after": session.process.after,
+                    "before": session.before,
+                    "after": session.after,
                 }
                 
             elif cmd_type == "close":

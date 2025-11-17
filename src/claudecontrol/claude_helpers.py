@@ -161,9 +161,11 @@ def run_script(
                 else:
                     session.expect(pexpect.EOF)
 
-                if session.exitstatus() is None and getattr(session, "process", None):
+                # Safely wait for process completion - handle both transport types
+                process = getattr(session, "process", None)
+                if session.exitstatus() is None and process is not None:
                     try:
-                        session.process.wait()
+                        process.wait()
                     except (pexpect.exceptions.ExceptionPexpect, OSError):
                         pass
 

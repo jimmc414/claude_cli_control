@@ -215,22 +215,23 @@ def wait_for_regex(
     pattern: str,
     timeout: int = 30,
     flags: int = 0,
-) -> re.Match:
+) -> Optional[re.Match]:
     """
     Wait for a regex pattern and return the match object
-    
+
     Args:
         session: Active session
         pattern: Regular expression pattern
         timeout: Maximum wait time
         flags: Regex flags (e.g., re.IGNORECASE)
-        
+
     Returns:
-        Match object
+        Match object or None if no match found
     """
     compiled = re.compile(pattern, flags)
     session.expect(compiled, timeout=timeout)
-    return session.process.match
+    # Use session.match which works with both LiveTransport and ReplayTransport
+    return session.match
 
 
 def find_all_patterns(
